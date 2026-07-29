@@ -1,0 +1,17 @@
+# MQL5 Build artifacts
+*.ex5
+MQL5/Experts/MarketMaker/compile_log.txt
+
+# Logs
+*.log
+MQL5/Files/*.log
+
+# OS files
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# IDE / editor
+*.swp
+*.swo
+*~

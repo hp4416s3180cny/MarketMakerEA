@@ -1,0 +1,473 @@
+﻿{
+  "_meta": {
+    "name": "MarketMaker EA Configuration",
+    "version": "1.0.0",
+    "description": "All configurable parameters for the Advanced Market Making EA",
+    "notes": [
+      "This file documents every tunable parameter with defaults, descriptions, and valid ranges.",
+      "Parameters are mirrored in Include/MM_Inputs.mqh and applied at EA initialization.",
+      "Phase 2+ parameters listed below are planned but not yet wired into the codebase."
+    ]
+  },
+
+  "general": {
+    "_comment": "=== General Settings ===",
+    "symbols": {
+      "value": "XAUUSDe",
+      "type": "string",
+      "description": "Symbols to trade (comma-separated, max 10)",
+      "range": "any valid MT5 symbol, e.g. XAUUSD,EURUSD,GBPUSD"
+    },
+    "magic_number": {
+      "value": 202401,
+      "type": "int",
+      "description": "Unique magic number to identify this EA's orders",
+      "range": "1 - 2147483647"
+    },
+    "timeframe": {
+      "value": "PERIOD_CURRENT",
+      "type": "enum",
+      "description": "Chart timeframe used for indicator calculations",
+      "options": ["PERIOD_CURRENT", "PERIOD_M1", "PERIOD_M5", "PERIOD_M15", "PERIOD_M30", "PERIOD_H1", "PERIOD_H4", "PERIOD_D1"]
+    },
+    "max_spread": {
+      "value": 100000,
+      "type": "int",
+      "description": "Maximum spread in points. B-Book+PT mode: disabled (deviation check is the real guard)",
+      "range": "1 - 100000",
+      "unit": "points"
+    },
+    "trade_on_timer": {
+      "value": false,
+      "type": "bool",
+      "description": "Use OnTimer instead of OnTick. OnTick is recommended for tick-level execution"
+    },
+    "timer_interval": {
+      "value": 1000,
+      "type": "int",
+      "description": "Timer interval in milliseconds (only used if trade_on_timer=true)",
+      "range": "100 - 60000",
+      "unit": "ms"
+    }
+  },
+
+  "market_making": {
+    "_comment": "=== Market Making Settings ===",
+    "quote_spread_multiplier": {
+      "value": 2.5,
+      "type": "double",
+      "description": "Base multiplier applied to current spread to calculate quote spread. Higher = wider quotes = safer but less likely to fill",
+      "range": "1.0 - 10.0"
+    },
+    "min_quote_distance": {
+      "value": 30.0,
+      "type": "double",
+      "description": "Minimum distance between bid and ask quotes (in points). Empirically probed stops_level for XAUUSD",
+      "range": "1.0 - 100.0",
+      "unit": "points"
+    },
+    "max_quote_distance": {
+      "value": 500.0,
+      "type": "double",
+      "description": "Maximum distance between bid and ask quotes (in points). Caps spread widening",
+      "range": "10.0 - 1000.0",
+      "unit": "points"
+    },
+    "base_volume": {
+      "value": 0.01,
+      "type": "double",
+      "description": "Base order volume in lots for each limit order",
+      "range": "0.01 - 100.0",
+      "unit": "lots"
+    },
+    "quote_refresh_sec": {
+      "value": 5,
+      "type": "int",
+      "description": "Minimum interval between quote refreshes. Prevents excessive order modifications",
+      "range": "1 - 300",
+      "unit": "seconds"
+    },
+    "quote_max_age_sec": {
+      "value": 1800,
+      "type": "int",
+      "description": "Order TTL: minimum age before an order can be cancelled/replaced (sec). 0=off",
+      "range": "0 - 86400",
+      "unit": "seconds"
+    },
+    "fair_price_type": {
+      "value": "FAIR_PRICE_MID",
+      "type": "enum",
+      "description": "Fair price calculation method",
+      "options": [
+        "FAIR_PRICE_MID (bid+ask)/2",
+        "FAIR_PRICE_WEIGHTED Weighted mid",
+        "FAIR_PRICE_LAST Last trade price",
+        "FAIR_PRICE_VWAP Volume-weighted average"
+      ]
+    }
+  },
+
+  "grid": {
+    "_comment": "=== Grid Settings ===",
+    "enabled": {
+      "value": false,
+      "type": "bool",
+      "description": "Enable grid overlay orders placed at staggered distances from market"
+    },
+    "levels": {
+      "value": 3,
+      "type": "int",
+      "description": "Number of grid levels per side (bid and ask). Total orders = levels x 2",
+      "range": "0 - 10"
+    },
+    "spacing": {
+      "value": 100.0,
+      "type": "double",
+      "description": "Distance between consecutive grid levels in points",
+      "range": "5.0 - 500.0",
+      "unit": "points"
+    },
+    "volume_multiplier": {
+      "value": 1.5,
+      "type": "double",
+      "description": "Volume multiplier per grid level (geometric progression). Level 1: baseVol, Level 2: baseVol x mult, Level 3: baseVol x mult^2",
+      "range": "1.0 - 5.0"
+    },
+    "take_profit": {
+      "value": 0.0,
+      "type": "double",
+      "description": "Take profit for entire grid position in points. 0 = disabled",
+      "range": "0.0 - 10000.0",
+      "unit": "points"
+    }
+  },
+
+  "inventory": {
+    "_comment": "=== Inventory Management ===",
+    "max_position": {
+      "value": 1.0,
+      "type": "double",
+      "description": "Maximum net position per symbol in lots. Used to calculate inventory skew ratio",
+      "range": "0.01 - 100.0",
+      "unit": "lots"
+    },
+    "target": {
+      "value": 0.0,
+      "type": "double",
+      "description": "Target net position in lots. 0 = neutral (no bias)",
+      "range": "-100.0 - 100.0",
+      "unit": "lots"
+    },
+    "skew_factor": {
+      "value": 0.5,
+      "type": "double",
+      "description": "How aggressively quotes are skewed to reduce inventory. 0 = no skew, 1 = maximum skew",
+      "range": "0.0 - 1.0"
+    },
+    "hedge_enabled": {
+      "value": false,
+      "type": "bool",
+      "description": "Enable hedge market orders to actively reduce inventory when skew threshold is crossed"
+    },
+    "hedge_threshold": {
+      "value": 0.7,
+      "type": "double",
+      "description": "Skew ratio threshold that triggers a hedge market order. 0.7 = fire hedge when position reaches 70% of max",
+      "range": "0.0 - 1.0"
+    }
+  },
+
+  "risk": {
+    "_comment": "=== Risk Controls ===",
+    "max_drawdown": {
+      "value": 5.0,
+      "type": "double",
+      "description": "Maximum drawdown from peak balance before risk halt. Percentage",
+      "range": "0.5 - 100.0",
+      "unit": "%"
+    },
+    "max_daily_loss": {
+      "value": 5.0,
+      "type": "double",
+      "description": "Maximum daily loss from session start before risk halt. Percentage",
+      "range": "0.5 - 100.0",
+      "unit": "%"
+    },
+    "max_orders_per_symbol": {
+      "value": 10,
+      "type": "int",
+      "description": "Maximum pending orders allowed per symbol (reserved, not yet enforced in risk checks)",
+      "range": "1 - 50"
+    },
+    "max_total_exposure": {
+      "value": 5.0,
+      "type": "double",
+      "description": "Maximum total exposure across all symbols (position volume + pending order volume)",
+      "range": "0.01 - 1000.0",
+      "unit": "lots"
+    },
+    "halt_on_breach": {
+      "value": true,
+      "type": "bool",
+      "description": "Stop all trading activity when any risk limit is breached"
+    },
+    "close_on_breach": {
+      "value": false,
+      "type": "bool",
+      "description": "Flatten all positions when risk limit is breached. WARNING: market orders will be used"
+    }
+  },
+
+  "volatility": {
+    "_comment": "=== Volatility Adjustment ===",
+    "adjust_enabled": {
+      "value": true,
+      "type": "bool",
+      "description": "Enable ATR-based volatility adjustment. Wider quotes during high volatility, tighter during low volatility"
+    },
+    "method": {
+      "value": "STDDEV",
+      "type": "enum",
+      "description": "Volatility calculation method: ATR or STDDEV",
+      "options": ["ATR", "STDDEV"]
+    },
+    "atr_period": {
+      "value": 14,
+      "type": "int",
+      "description": "ATR calculation period in bars",
+      "range": "5 - 100"
+    },
+    "atr_timeframe": {
+      "value": "PERIOD_M15",
+      "type": "enum",
+      "description": "ATR indicator timeframe",
+      "options": ["PERIOD_M1", "PERIOD_M5", "PERIOD_M15", "PERIOD_M30", "PERIOD_H1", "PERIOD_H4", "PERIOD_D1"]
+    },
+    "stddev_period": {
+      "value": 24,
+      "type": "int",
+      "description": "StdDev calculation period (bars)",
+      "range": "5 - 200"
+    },
+    "stddev_timeframe": {
+      "value": "PERIOD_H1",
+      "type": "enum",
+      "description": "StdDev bar timeframe",
+      "options": ["PERIOD_M1", "PERIOD_M5", "PERIOD_M15", "PERIOD_M30", "PERIOD_H1", "PERIOD_H4", "PERIOD_D1"]
+    }
+  },
+
+  "order_settings": {
+    "_comment": "=== Order Settings ===",
+    "order_expiry": {
+      "value": 0,
+      "type": "int",
+      "description": "Order expiry time in seconds. 0 = GTC (Good Till Cancelled)",
+      "range": "0 - 604800",
+      "unit": "seconds"
+    },
+    "slippage": {
+      "value": 10,
+      "type": "int",
+      "description": "Maximum slippage allowed for market/stop orders in points",
+      "range": "0 - 100",
+      "unit": "points"
+    },
+    "deviation": {
+      "value": 10,
+      "type": "int",
+      "description": "Maximum price deviation for pending orders in points",
+      "range": "0 - 100",
+      "unit": "points"
+    },
+    "filling": {
+      "value": "ORDER_FILLING_RETURN",
+      "type": "enum",
+      "description": "Order filling policy",
+      "options": ["ORDER_FILLING_FOK", "ORDER_FILLING_IOC", "ORDER_FILLING_RETURN"]
+    },
+    "stop_loss": {
+      "value": 500,
+      "type": "int",
+      "description": "Stop loss distance in points from entry. Applied to all new orders. 0 = disabled",
+      "range": "0 - 10000",
+      "unit": "points"
+    },
+    "take_profit": {
+      "value": 0,
+      "type": "int",
+      "description": "Take profit distance in points from entry. Applied to all new orders. 0 = disabled",
+      "range": "0 - 10000",
+      "unit": "points"
+    }
+  },
+
+    "execution_mode": {
+    "_comment": "=== Execution Mode ===",
+    "value": "PRICE_TRIGGER",
+    "type": "enum",
+    "description": "Execution mode: LIMIT_ORDER (v1) = place limit orders + CloseBy. PRICE_TRIGGER (v2) = price-triggered market execution (no resting orders)",
+    "options": ["LIMIT_ORDER (v1) Traditional limit orders + CloseBy", "PRICE_TRIGGER (v2) Price-triggered market execution"]
+  },
+
+"logging": {
+    "_comment": "=== Logging ===",
+    "level": {
+      "value": "LOG_LEVEL_TRACE",
+      "type": "enum",
+      "description": "Logging verbosity. TRACE enables full audit logging of all intermediate calculations and data flow",
+      "options": [
+        "LOG_LEVEL_SILENT (0) No output",
+        "LOG_LEVEL_NORMAL (1) Errors and important events",
+        "LOG_LEVEL_VERBOSE (2) Full debug output including QUOTE_SUMMARY",
+        "LOG_LEVEL_TRACE (3) Full audit log: all intermediate calculations, data flow, and decision points"
+      ]
+    },
+    "output": {
+      "value": "LOG_OUTPUT_BOTH",
+      "type": "enum",
+      "description": "Log output destination. PRINT=Experts tab, FILE=Files/MarketMaker_YYYYMMDD_HHMMSS.log, BOTH=both",
+      "options": [
+        "LOG_OUTPUT_PRINT (0) Print to Experts tab only",
+        "LOG_OUTPUT_FILE (1) Write to log file only",
+        "LOG_OUTPUT_BOTH (2) Both Print and file"
+      ]
+    }
+  },
+
+  "per_symbol": {
+    "_comment": "=== Per-Symbol Parameter Overrides ===",
+    "_description": "Each symbol can override global parameters. Use the symbol name exactly as in general.symbols. Omitted parameters fall back to global defaults.",
+    "XAUUSDe": {
+      "_comment": "XAUUSDe weekday test config (probed stops_level=30 pts, StdDev H1 volatility)",
+      "max_spread": { "value": 100000, "type": "int", "description": "Max spread for XAUUSDe (disabled for B-Book+PT)" },
+      "min_quote_distance": { "value": 30, "type": "double", "description": "Min quote distance (points) 鈥?probed result 2026-07-27" },
+      "max_quote_distance": { "value": 500, "type": "double", "description": "Max quote distance (points) for volatility headroom" },
+      "quote_spread_multiplier": { "value": 2.0, "type": "double", "description": "Spread multiplier for XAUUSDe" },
+      "base_volume": { "value": 0.01, "type": "double", "description": "Base order volume (lots)" },
+      "max_position": { "value": 1.0, "type": "double", "description": "Max net position (lots)" },
+      "inventory_target": { "value": 0.0, "type": "double", "description": "Target net position" },
+      "inventory_skew_factor": { "value": 0.5, "type": "double", "description": "Skew aggressiveness" },
+      "atr_period": { "value": 14, "type": "int", "description": "ATR period" },
+      "stddev_period": { "value": 24, "type": "int", "description": "StdDev period for XAUUSD" },
+      "stop_loss": { "value": 500, "type": "int", "description": "Stop loss (points, 500=~$50 on 0.01 XAUUSD)" },
+      "take_profit": { "value": 0, "type": "int", "description": "Take profit (points, 0=off)" }
+    }
+  },
+
+  "_planned_phase_2": {
+    "_comment": "=== Phase 2: Order TTL & Inventory Pull (planned, not yet implemented) ===",
+    "quote_max_age_sec": {
+      "default": 30,
+      "type": "int",
+      "description": "Maximum age of a pending order in seconds. Orders older than this are cancelled and re-placed to prevent stale quotes",
+      "range": "5 - 600",
+      "status": "planned"
+    },
+    "pull_buy_threshold": {
+      "default": 0.7,
+      "type": "double",
+      "description": "Inventory ratio above which Buy Limit is pulled. netPos/maxPos > threshold 鈫?cancel buy, keep sell",
+      "range": "0.0 - 1.0",
+      "status": "planned"
+    },
+    "pull_sell_threshold": {
+      "default": -0.7,
+      "type": "double",
+      "description": "Inventory ratio below which Sell Limit is pulled. netPos/maxPos < threshold 鈫?cancel sell, keep buy",
+      "range": "-1.0 - 0.0",
+      "status": "planned"
+    },
+    "extreme_pull_threshold": {
+      "default": 0.95,
+      "type": "double",
+      "description": "Inventory ratio at which both sides are pulled. Extreme inventory protection",
+      "range": "0.8 - 1.0",
+      "status": "planned"
+    }
+  },
+
+  "_planned_phase_3": {
+    "_comment": "=== Phase 3: Order Flow Toxicity (planned, not yet implemented) ===",
+    "ofi_enabled": {
+      "default": false,
+      "type": "bool",
+      "description": "Enable Order Flow Imbalance detection for toxic order flow protection",
+      "status": "planned"
+    },
+    "ofi_window_ticks": {
+      "default": 50,
+      "type": "int",
+      "description": "Number of ticks to sample for OFI calculation",
+      "range": "10 - 500",
+      "status": "planned"
+    },
+    "ofi_pull_threshold": {
+      "default": 0.6,
+      "type": "double",
+      "description": "OFI absolute value above which the opposite side orders are pulled. 0.6 = 60% directional imbalance triggers pull",
+      "range": "0.3 - 1.0",
+      "status": "planned"
+    },
+    "toxicity_widen_mult": {
+      "default": 1.5,
+      "type": "double",
+      "description": "Spread multiplier applied during toxic flow detection. Temporarily widens quotes to reduce fill risk",
+      "range": "1.0 - 5.0",
+      "status": "planned"
+    },
+    "toxicity_reduce_factor": {
+      "default": 0.5,
+      "type": "double",
+      "description": "Volume reduction factor during toxic flow. 0.5 = place orders at 50% normal volume",
+      "range": "0.0 - 1.0",
+      "status": "planned"
+    },
+    "toxicity_cooldown_sec": {
+      "default": 30,
+      "type": "int",
+      "description": "Duration in seconds that toxicity protections remain active after signal clears",
+      "range": "5 - 300",
+      "status": "planned"
+    }
+  },
+
+  "_planned_phase_4": {
+    "_comment": "=== Phase 4: Event Window & LOB Signals (planned, not yet implemented) ===",
+    "event_window_enabled": {
+      "default": false,
+      "type": "bool",
+      "description": "Enable pre-event quote pull. Pulls or widens quotes before high-impact events",
+      "status": "planned"
+    },
+    "event_pull_minutes": {
+      "default": 15,
+      "type": "int",
+      "description": "Minutes before a scheduled high-impact event to start pulling quotes",
+      "range": "1 - 60",
+      "status": "planned"
+    },
+    "event_window_multiplier": {
+      "default": 3.0,
+      "type": "double",
+      "description": "Spread multiplier during event window to avoid being picked off",
+      "range": "1.0 - 10.0",
+      "status": "planned"
+    },
+    "lob_enabled": {
+      "default": false,
+      "type": "bool",
+      "description": "Enable order book imbalance detection for micro-level quote protection",
+      "status": "planned"
+    },
+    "lob_imbalance_threshold": {
+      "default": 0.7,
+      "type": "double",
+      "description": "Order book imbalance ratio threshold. (bidVolume-askVolume)/(bidVolume+askVolume) > threshold triggers protective action",
+      "range": "0.3 - 1.0",
+      "status": "planned"
+    }
+  }
+}
+
+
